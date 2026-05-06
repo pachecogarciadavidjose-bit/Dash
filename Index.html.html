@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CandyCo | Rack Count Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f7fb; --card:#ffffff; --soft:#f1f5f9; --line:#e2e8f0; --line2:#cbd5e1;
+  --text:#0f172a; --dim:#334155; --muted:#64748b;
+  --blue:#2563eb; --green:#059669; --amber:#d97706; --red:#dc2626; --purple:#7c3aed;
+  --shadow:0 14px 34px rgba(15,23,42,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Syne',sans-serif;background:linear-gradient(180deg,#f8fafc 0%,#eef2f7 100%);color:var(--text);min-height:100vh}
+nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--blue),#06b6d4);color:#fff;display:grid;place-items:center;font-size:20px}.brand h1{font-size:22px;letter-spacing:-.7px}.brand small{font-family:'IBM Plex Mono',monospace;color:var(--muted);font-size:11px;display:block;margin-top:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{border:1px solid var(--line);background:#fff;color:var(--dim);padding:9px 14px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer}.tab:hover{border-color:var(--blue);color:var(--blue)}.tab.active{background:var(--blue);border-color:var(--blue);color:white}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.btn{border:0;background:var(--blue);color:#fff;padding:10px 15px;border-radius:10px;font-weight:800;cursor:pointer}.btn.secondary{background:#fff;color:var(--dim);border:1px solid var(--line)}.btn:hover{filter:brightness(.96)}
+.wrap{max-width:1580px;margin:0 auto;padding:30px 28px 60px}.page{display:none}.page.active{display:block}.section{font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:1.5px;font-size:11px;color:var(--muted);margin:0 0 16px;display:flex;align-items:center;gap:12px}.section:after{content:"";height:1px;background:var(--line);flex:1}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}.chip{border:1px solid var(--line);background:#fff;padding:9px 18px;border-radius:12px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:700;color:var(--dim);cursor:pointer}.chip.active{background:var(--blue);color:white;border-color:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-bottom:26px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow);min-height:126px}.kpi .label{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:14px}.kpi .val{font-family:'IBM Plex Mono',monospace;font-size:34px;font-weight:800;line-height:1}.kpi .note{margin-top:10px;color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;margin-bottom:26px}.grid3{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:26px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow)}.cardHead{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}.cardTitle{font-size:14px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);font-weight:800}.badge{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);background:var(--soft);border:1px solid var(--line);padding:6px 10px;border-radius:9px}.chartBox{height:310px}.chartBox.small{height:260px}.chartBox.tall{height:360px}
+.rankList{display:flex;flex-direction:column;gap:10px}.rankItem{display:grid;grid-template-columns:42px 1fr 120px;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#fff}.rankNum{width:34px;height:34px;border-radius:11px;background:var(--soft);display:grid;place-items:center;font-family:'IBM Plex Mono',monospace;font-weight:800;color:var(--muted)}.rankName{font-size:18px;font-weight:800;letter-spacing:.2px}.rankMeta{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);margin-top:5px}.rankVal{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:800}.bar{height:6px;background:var(--soft);border-radius:99px;margin-top:8px;overflow:hidden}.bar span{display:block;height:100%;background:var(--green);border-radius:99px}.bar.bad span{background:var(--red)}
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}.input,.select{font-family:'Syne',sans-serif;border:1px solid var(--line);background:#fff;color:var(--dim);border-radius:12px;padding:11px 14px;font-size:14px;outline:none}.input{min-width:260px;flex:1}.input:focus,.select:focus{border-color:var(--blue)}
+.tableWrap{overflow:auto;border:1px solid var(--line);border-radius:16px;max-height:620px}table{width:100%;border-collapse:collapse;background:#fff}thead{position:sticky;top:0;background:#fff;z-index:2}th{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);text-align:left;padding:14px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:14px;border-bottom:1px solid var(--line);font-size:14px;color:var(--dim);white-space:nowrap}td.primary{font-weight:800;color:var(--text)}tr:hover td{background:#f8fafc}.pill{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:800;padding:5px 9px;border-radius:99px}.pill.good{background:rgba(5,150,105,.12);color:var(--green)}.pill.mid{background:rgba(217,119,6,.12);color:var(--amber)}.pill.bad{background:rgba(220,38,38,.12);color:var(--red)}
+.uploadBox{border:2px dashed var(--line2);border-radius:22px;background:rgba(37,99,235,.03);padding:54px;text-align:center;cursor:pointer}.uploadBox:hover,.uploadBox.drag{border-color:var(--blue);background:rgba(37,99,235,.08)}.uploadIcon{font-size:42px;margin-bottom:16px}.uploadTitle{font-size:22px;font-weight:800;margin-bottom:8px}.uploadSub{color:var(--muted);line-height:1.5}#fileInput{display:none}.uploadLog{margin-top:20px}.logItem{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px;border:1px solid var(--line);border-radius:15px;background:#fff;margin-top:10px}.ok{color:var(--green);font-weight:800}.err{color:var(--red);font-weight:800}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--green);color:#fff;padding:14px 18px;border-radius:14px;font-weight:800;box-shadow:0 12px 28px rgba(0,0,0,.2);opacity:0;transform:translateY(24px);transition:.25s;z-index:100}.toast.show{opacity:1;transform:none}.toast.err{background:var(--red)}
+.empty{padding:38px;text-align:center;color:var(--muted);font-size:15px}.hint{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:16px;padding:16px 18px;margin-bottom:20px;line-height:1.45}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.chartBox{height:300px}}
+@media(max-width:720px){nav{padding:14px}.wrap{padding:18px 14px}.kpis{grid-template-columns:1fr}.rankItem{grid-template-columns:36px 1fr}.rankVal{grid-column:2;text-align:left}.chartBox{height:280px}.tabs{width:100%;overflow:auto;flex-wrap:nowrap}.tab{white-space:nowrap}.uploadBox{padding:32px 18px}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="brand">
+    <div class="logo">📦</div>
+    <div><h1>CandyCo</h1><small id="subTitle">Rack Count Dashboard</small></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('overview',this)">Overview</button>
+    <button class="tab" onclick="showPage('racks',this)">Racks</button>
+    <button class="tab" onclick="showPage('buildings',this)">Buildings</button>
+    <button class="tab" onclick="showPage('trends',this)">Trends</button>
+    <button class="tab" onclick="showPage('alerts',this)">Alerts</button>
+    <button class="tab" onclick="showPage('upload',this)">Upload</button>
+  </div>
+  <div class="actions">
+    <button class="btn secondary" onclick="downloadCSV()">Export CSV</button>
+    <button class="btn" onclick="document.getElementById('fileInput').click()">Upload Excel</button>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="filters" id="buildingChips"></div>
+
+  <section class="page active" id="page-overview">
+    <div class="section">Key Metrics</div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Rack Count Records</div><div class="val" id="kRecords">—</div><div class="note">Only real rack rows</div></div>
+      <div class="kpi"><div class="label">Unique Racks</div><div class="val" id="kRacks">—</div><div class="note">SE / SW / LE / LN / LW</div></div>
+      <div class="kpi"><div class="label">Avg Accuracy</div><div class="val" id="kAcc" style="color:var(--green)">—</div><div class="note">Weighted by records</div></div>
+      <div class="kpi"><div class="label">Unaccounted</div><div class="val" id="kUnac" style="color:var(--amber)">—</div><div class="note">Total LP differences</div></div>
+      <div class="kpi"><div class="label">Moved</div><div class="val" id="kMoved" style="color:var(--purple)">—</div><div class="note">Total moved LPs</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><div class="cardHead"><span class="cardTitle">Clean Accuracy Trend</span><span class="badge" id="trendBadge">—</span></div><div class="chartBox"><canvas id="trendChart"></canvas></div></div>
+      <div class="card"><div class="cardHead"><span class="cardTitle">Records by Building</span><span class="badge">Rack rows only</span></div><div class="chartBox"><canvas id="buildingDonut"></canvas></div></div>
+    </div>
+
+    <div class="grid3">
+      <div class="card"><div class="cardHead"><span class="cardTitle">Best Racks</span><span class="badge">Top 10</span></div><div class="rankList" id="bestRacks"></div></div>
+      <div class="card"><div class="cardHead"><span class="cardTitle">Racks Needing Attention</span><span class="badge">Lowest 10</span></div><div class="rankList" id="worstRacks"></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-racks">
+    <div class="section">Rack Summary</div>
+    <div class="card">
+      <div class="controls">
+        <input class="input" id="rackSearch" placeholder="Search rack, building..." oninput="renderAll()">
+        <select class="select" id="rackSort" onchange="renderAll()">
+          <option value="acc-asc">Lowest accuracy first</option>
+          <option value="acc-desc">Highest accuracy first</option>
+          <option value="unac-desc">Unaccounted high to low</option>
+          <option value="moved-desc">Moved high to low</option>
+          <option value="date-desc">Last counted newest</option>
+          <option value="records-desc">Most count records</option>
+        </select>
+      </div>
+      <div class="tableWrap"><table><thead><tr><th>Rack</th><th>Building</th><th>Count Records</th><th>LPs Reported</th><th>LPs Counted</th><th>Unaccounted</th><th>Moved</th><th>Avg Accuracy</th><th>Last Count Date</th></tr></thead><tbody id="rackTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-buildings">
+    <div class="section">Building Analysis</div>
+    <div class="grid2">
+      <div class="card"><div class="cardHead"><span class="cardTitle">Building Accuracy</span></div><div class="chartBox small"><canvas id="buildingAccChart"></canvas></div></div>
+      <div class="card"><div class="cardHead"><span class="cardTitle">Building Volume</span></div><div class="chartBox small"><canvas id="buildingVolumeChart"></canvas></div></div>
+    </div>
+    <div class="card"><div class="cardHead"><span class="cardTitle">Building Metrics Table</span><span class="badge">LE / LN / LW / SE / SW</span></div><div class="tableWrap"><table><thead><tr><th>Building</th><th>Unique Racks</th><th>Records</th><th>Reported</th><th>Counted</th><th>Unaccounted</th><th>Moved</th><th>Accuracy</th><th>Worst Rack</th></tr></thead><tbody id="buildingTable"></tbody></table></div></div>
+  </section>
+
+  <section class="page" id="page-trends">
+    <div class="section">Trends by Date</div>
+    <div class="hint">This view groups data automatically. If the file has many months of records, the chart uses weekly averages so it does not look crowded.</div>
+    <div class="card"><div class="cardHead"><span class="cardTitle">Accuracy by Date / Week</span><select class="select" id="trendMetric" onchange="renderAll()"><option value="accuracy">Accuracy %</option><option value="unac">Unaccounted</option><option value="moved">Moved</option><option value="records">Count Records</option></select></div><div class="chartBox tall"><canvas id="mainTrendChart"></canvas></div></div>
+  </section>
+
+  <section class="page" id="page-alerts">
+    <div class="section">Rack Alerts</div>
+    <div class="card">
+      <div class="controls"><input class="input" id="alertSearch" placeholder="Search rack or building..." oninput="renderAll()"><select class="select" id="alertType" onchange="renderAll()"><option value="">All flags</option><option value="lowacc">Accuracy below 70%</option><option value="unac">Unaccounted ≥ 5</option><option value="moved">Moved ≥ 15</option></select></div>
+      <div class="tableWrap"><table><thead><tr><th>Date</th><th>Rack</th><th>Building</th><th>Log #</th><th>Reported</th><th>Counted</th><th>Accuracy</th><th>Unaccounted</th><th>Moved</th><th>Flag</th></tr></thead><tbody id="alertTable"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-upload">
+    <div class="section">Upload Data</div>
+    <div class="uploadBox" id="dropZone" onclick="document.getElementById('fileInput').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+      <div class="uploadIcon">📂</div><div class="uploadTitle">Upload your Stock Count Excel file</div>
+      <div class="uploadSub">Supports .xlsx and .xls. The dashboard will ignore item-only rows and keep only valid racks: LE, LN, LW, SE, SW.</div>
+      <input id="fileInput" type="file" accept=".xlsx,.xls" onchange="handleFile(this.files[0])">
+    </div>
+    <div class="uploadLog" id="uploadLog"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const VALID_BUILDINGS = ['LE','LN','LW','SE','SW'];
+let rawRows = [];
+let currentBuilding = 'ALL';
+let charts = {};
+
+const SAMPLE_DATA = [
+  {Date:'2025-02-11','Log Number':'CC1001',Building:'SE',Rack:'SE26','LPs Reported':112,'LPs Counted':124,'Unaccounted for':0,Moved:12,'Accuracy %':89.29},
+  {Date:'2025-02-11','Log Number':'CC1002',Building:'SE',Rack:'SE27','LPs Reported':136,'LPs Counted':131,'Unaccounted for':5,Moved:0,'Accuracy %':96.32},
+  {Date:'2025-02-12','Log Number':'CC1007',Building:'SW',Rack:'SW27','LPs Reported':28,'LPs Counted':99,'Unaccounted for':0,Moved:71,'Accuracy %':0},
+  {Date:'2025-02-13','Log Number':'CC1008',Building:'SW',Rack:'SW19','LPs Reported':86,'LPs Counted':86,'Unaccounted for':0,Moved:0,'Accuracy %':100},
+  {Date:'2025-02-14','Log Number':'CC1013',Building:'LE',Rack:'LE05','LPs Reported':11,'LPs Counted':11,'Unaccounted for':0,Moved:0,'Accuracy %':100},
+  {Date:'2025-03-01','Log Number':'CC1101',Building:'LN',Rack:'LN12','LPs Reported':74,'LPs Counted':72,'Unaccounted for':2,Moved:0,'Accuracy %':97.30},
+  {Date:'2025-03-05','Log Number':'CC1102',Building:'LW',Rack:'LW08','LPs Reported':65,'LPs Counted':60,'Unaccounted for':5,Moved:0,'Accuracy %':92.31},
+  {Date:'2025-03-07','Log Number':'CC1103',Building:'LE',Rack:'LE18','LPs Reported':45,'LPs Counted':48,'Unaccounted for':0,Moved:3,'Accuracy %':93.33}
+];
+
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  setTimeout(renderAll, 50);
+}
+
+function toast(msg, isErr=false){
+  const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(isErr?' err':'');
+  setTimeout(()=>t.className='toast'+(isErr?' err':''),2600);
+}
+
+function normalizeKey(k){return String(k||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');}
+function pick(row, names){
+  const map={}; Object.keys(row).forEach(k=>map[normalizeKey(k)]=row[k]);
+  for(const n of names){const v=map[normalizeKey(n)]; if(v!==undefined && v!==null && String(v).trim()!=='') return v;}
+  return '';
+}
+function num(v){
+  if(v===null || v===undefined || v==='') return 0;
+  const n=parseFloat(String(v).replace(/,/g,'').replace('%','').trim());
+  return isNaN(n)?0:n;
+}
+function excelDate(v){
+  if(!v) return '';
+  if(typeof v === 'number'){
+    const d = XLSX.SSF.parse_date_code(v);
+    if(d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+  }
+  const s=String(v).trim();
+  const dt=new Date(s);
+  if(!isNaN(dt)) return dt.toISOString().slice(0,10);
+  const m=s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(m){let y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;}
+  return s;
+}
+function cleanRack(v){
+  let r=String(v||'').trim().toUpperCase();
+  if(!r) return '';
+  r=r.replace(/\s+/g,'');
+  if(/^\d+$/.test(r)) return '';
+  const m=r.match(/^(LE|LN|LW|SE|SW)[-_. ]?([A-Z0-9]+)$/i);
+  if(!m) return '';
+  return m[1].toUpperCase()+m[2].toUpperCase().padStart(/^[0-9]+$/.test(m[2])?2:0,'0');
+}
+function buildingFromRack(r){
+  const b=VALID_BUILDINGS.find(x=>r.startsWith(x));
+  return b || '';
+}
+function normalizeRows(rows){
+  return rows.map((row,i)=>{
+    const rack = cleanRack(pick(row,['Rack','Rack / Item','Rack Item','Location','Bin','Rack Location']));
+    if(!rack) return null;
+    const building = buildingFromRack(rack);
+    if(!building) return null;
+    const reported = num(pick(row,['LPs Reported','LPS Reported','Reported','LP Reported','System LPs']));
+    const counted = num(pick(row,['LPs Counted','LPS Counted','Counted','LP Counted','Physical LPs']));
+    const unacRaw = pick(row,['Unaccounted for','Unaccounted','Unac','Missing']);
+    const movedRaw = pick(row,['Moved','Movement','Moved LPs']);
+    let unac = num(unacRaw); let moved = num(movedRaw);
+    let acc = num(pick(row,['Accuracy %','Accuracy','Acc %','Accuracy Percentage']));
+    if(!acc && reported>0){acc = Math.max(0, Math.min(100, 100 - (Math.abs(reported-counted)/reported*100)));}
+    return {
+      id:i+1,
+      Date: excelDate(pick(row,['Date','Count Date','Created Date','Inventory Date'])),
+      LogNumber: String(pick(row,['Log Number','Log No.','Log','Count Number','CC Number','Cycle Count'])||'').trim(),
+      Building: building,
+      Rack: rack,
+      Reported: reported,
+      Counted: counted,
+      Unaccounted: unac,
+      Moved: moved,
+      Accuracy: Math.max(0,Math.min(100,acc))
+    };
+  }).filter(Boolean);
+}
+function filteredRows(){
+  return rawRows.filter(r=>currentBuilding==='ALL' || r.Building===currentBuilding);
+}
+function avg(arr){return arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;}
+function sum(arr,k){return arr.reduce((a,b)=>a+num(b[k]),0);}
+function fmt(n,d=0){return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});}
+function accPill(v){const cls=v>=95?'good':v>=80?'mid':'bad';return `<span class="pill ${cls}">${fmt(v,1)}%</span>`;}
+
+function groupByRack(rows){
+  const m={};
+  rows.forEach(r=>{
+    if(!m[r.Rack]) m[r.Rack]={Rack:r.Rack,Building:r.Building,Records:0,Reported:0,Counted:0,Unaccounted:0,Moved:0,AccVals:[],LastDate:''};
+    const g=m[r.Rack]; g.Records++; g.Reported+=r.Reported; g.Counted+=r.Counted; g.Unaccounted+=r.Unaccounted; g.Moved+=r.Moved; g.AccVals.push(r.Accuracy); if(!g.LastDate || r.Date>g.LastDate) g.LastDate=r.Date;
+  });
+  return Object.values(m).map(g=>({...g,Accuracy:avg(g.AccVals)}));
+}
+function groupByBuilding(rows){
+  const racks=groupByRack(rows);
+  return VALID_BUILDINGS.map(b=>{
+    const rs=rows.filter(r=>r.Building===b), rks=racks.filter(r=>r.Building===b);
+    const worst=[...rks].sort((a,b)=>a.Accuracy-b.Accuracy)[0];
+    return {Building:b,UniqueRacks:rks.length,Records:rs.length,Reported:sum(rs,'Reported'),Counted:sum(rs,'Counted'),Unaccounted:sum(rs,'Unaccounted'),Moved:sum(rs,'Moved'),Accuracy:avg(rs.map(r=>r.Accuracy)),WorstRack:worst?worst.Rack:'—'};
+  }).filter(b=>b.Records>0 || currentBuilding==='ALL');
+}
+function groupTrend(rows){
+  const dates=[...new Set(rows.map(r=>r.Date).filter(Boolean))].sort();
+  const useWeek = dates.length > 75;
+  const keyOf = d => useWeek ? weekKey(d) : d.slice(5);
+  const m={};
+  rows.filter(r=>r.Date).forEach(r=>{
+    const k=keyOf(r.Date); if(!m[k]) m[k]={key:k,rows:[]}; m[k].rows.push(r);
+  });
+  const data=Object.values(m).map(g=>({label:g.key, accuracy:avg(g.rows.map(r=>r.Accuracy)), unac:sum(g.rows,'Unaccounted'), moved:sum(g.rows,'Moved'), records:g.rows.length}));
+  return {data, grouped:useWeek?'weekly':'daily'};
+}
+function weekKey(dateStr){
+  const d=new Date(dateStr+'T00:00:00'); const first=new Date(d.getFullYear(),0,1); const days=Math.floor((d-first)/86400000); const wk=Math.ceil((days+first.getDay()+1)/7);
+  return `${d.getFullYear()} W${String(wk).padStart(2,'0')}`;
+}
+function destroyChart(id){if(charts[id]){charts[id].destroy(); delete charts[id];}}
+function makeChart(id,type,labels,datasets,opts={}){
+  destroyChart(id); const el=document.getElementById(id); if(!el) return;
+  charts[id]=new Chart(el,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:opts.legend??false}},scales: opts.noScales?{}:{y:{beginAtZero:opts.beginZero??true,grid:{color:'rgba(100,116,139,.18)'},ticks:{color:'#64748b'}},x:{grid:{display:false},ticks:{color:'#64748b',maxRotation:45,minRotation:0,autoSkip:true,maxTicksLimit:14}}}});
+}
+
+function renderChips(){
+  const el=document.getElementById('buildingChips');
+  el.innerHTML=['ALL',...VALID_BUILDINGS].map(b=>`<button class="chip ${currentBuilding===b?'active':''}" onclick="currentBuilding='${b}';renderAll();renderChips()">${b==='ALL'?'All':b}</button>`).join('');
+}
+function renderKpis(rows){
+  document.getElementById('kRecords').textContent=fmt(rows.length);
+  document.getElementById('kRacks').textContent=fmt(new Set(rows.map(r=>r.Rack)).size);
+  document.getElementById('kAcc').textContent=fmt(avg(rows.map(r=>r.Accuracy)),1)+'%';
+  document.getElementById('kUnac').textContent=fmt(sum(rows,'Unaccounted'));
+  document.getElementById('kMoved').textContent=fmt(sum(rows,'Moved'));
+  const dates=rows.map(r=>r.Date).filter(Boolean).sort();
+  document.getElementById('subTitle').textContent=dates.length ? `${dates[0]} to ${dates[dates.length-1]} | Rack Count Dashboard` : 'Rack Count Dashboard';
+}
+function renderTrendCharts(rows){
+  const {data,grouped}=groupTrend(rows);
+  document.getElementById('trendBadge').textContent=`${data.length} ${grouped==='weekly'?'weeks':'days'}`;
+  makeChart('trendChart','line',data.map(x=>x.label),[{label:'Accuracy %',data:data.map(x=>x.accuracy),borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.12)',tension:.35,pointRadius:data.length>70?0:3,fill:true}],{beginZero:false});
+  const metric=document.getElementById('trendMetric')?.value || 'accuracy';
+  const labelMap={accuracy:'Accuracy %',unac:'Unaccounted',moved:'Moved',records:'Count Records'};
+  makeChart('mainTrendChart',metric==='accuracy'?'line':'bar',data.map(x=>x.label),[{label:labelMap[metric],data:data.map(x=>x[metric]),borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.25)',tension:.35,pointRadius:data.length>70?0:3,fill:metric==='accuracy'}],{beginZero:metric!=='accuracy',legend:false});
+}
+function renderBuildingCharts(rows){
+  const b=groupByBuilding(rows);
+  makeChart('buildingDonut','doughnut',b.map(x=>x.Building),[{data:b.map(x=>x.Records),backgroundColor:['#2563eb','#06b6d4','#059669','#d97706','#7c3aed']}],{noScales:true,legend:true});
+  makeChart('buildingAccChart','bar',b.map(x=>x.Building),[{data:b.map(x=>x.Accuracy),backgroundColor:'rgba(37,99,235,.28)',borderColor:'#2563eb',borderWidth:1}],{beginZero:false});
+  makeChart('buildingVolumeChart','bar',b.map(x=>x.Building),[{data:b.map(x=>x.Records),backgroundColor:'rgba(5,150,105,.25)',borderColor:'#059669',borderWidth:1}],{});
+}
+function renderRanks(rows){
+  const racks=groupByRack(rows).filter(x=>x.Records>0);
+  const best=[...racks].sort((a,b)=>b.Accuracy-a.Accuracy || b.Records-a.Records).slice(0,10);
+  const worst=[...racks].sort((a,b)=>a.Accuracy-b.Accuracy || b.Unaccounted-a.Unaccounted).slice(0,10);
+  document.getElementById('bestRacks').innerHTML=rankHtml(best,false);
+  document.getElementById('worstRacks').innerHTML=rankHtml(worst,true);
+}
+function rankHtml(list,bad){
+  if(!list.length) return '<div class="empty">No rack data available.</div>';
+  return list.map((r,i)=>`<div class="rankItem"><div class="rankNum">${i+1}</div><div><div class="rankName">${r.Rack}</div><div class="rankMeta">${r.Building} · ${r.Records} counts · ${fmt(r.Reported)} reported LPs</div></div><div class="rankVal" style="color:${bad?'var(--red)':'var(--green)'}">${fmt(r.Accuracy,1)}%<div class="bar ${bad?'bad':''}"><span style="width:${Math.max(0,Math.min(100,r.Accuracy))}%"></span></div></div></div>`).join('');
+}
+function renderRackTable(rows){
+  let racks=groupByRack(rows);
+  const q=(document.getElementById('rackSearch')?.value||'').toUpperCase().trim();
+  if(q) racks=racks.filter(r=>r.Rack.includes(q)||r.Building.includes(q));
+  const sort=document.getElementById('rackSort')?.value || 'acc-asc';
+  racks.sort((a,b)=>{
+    if(sort==='acc-asc') return a.Accuracy-b.Accuracy;
+    if(sort==='acc-desc') return b.Accuracy-a.Accuracy;
+    if(sort==='unac-desc') return b.Unaccounted-a.Unaccounted;
+    if(sort==='moved-desc') return b.Moved-a.Moved;
+    if(sort==='date-desc') return String(b.LastDate).localeCompare(String(a.LastDate));
+    if(sort==='records-desc') return b.Records-a.Records;
+    return 0;
+  });
+  document.getElementById('rackTable').innerHTML = racks.length ? racks.map(r=>`<tr><td class="primary">${r.Rack}</td><td>${r.Building}</td><td>${fmt(r.Records)}</td><td>${fmt(r.Reported)}</td><td>${fmt(r.Counted)}</td><td>${fmt(r.Unaccounted)}</td><td>${fmt(r.Moved)}</td><td>${accPill(r.Accuracy)}</td><td>${r.LastDate||'—'}</td></tr>`).join('') : '<tr><td colspan="9" class="empty">No racks found.</td></tr>';
+}
+function renderBuildingTable(rows){
+  const b=groupByBuilding(rows);
+  document.getElementById('buildingTable').innerHTML = b.length ? b.map(x=>`<tr><td class="primary">${x.Building}</td><td>${fmt(x.UniqueRacks)}</td><td>${fmt(x.Records)}</td><td>${fmt(x.Reported)}</td><td>${fmt(x.Counted)}</td><td>${fmt(x.Unaccounted)}</td><td>${fmt(x.Moved)}</td><td>${accPill(x.Accuracy)}</td><td>${x.WorstRack}</td></tr>`).join('') : '<tr><td colspan="9" class="empty">No building data available.</td></tr>';
+}
+function renderAlerts(rows){
+  let alerts=[];
+  rows.forEach(r=>{
+    const flags=[]; if(r.Accuracy<70) flags.push('Accuracy < 70%'); if(r.Unaccounted>=5) flags.push('Unaccounted ≥ 5'); if(r.Moved>=15) flags.push('Moved ≥ 15');
+    if(flags.length) alerts.push({...r,Flag:flags.join(' / ')});
+  });
+  const q=(document.getElementById('alertSearch')?.value||'').toUpperCase().trim();
+  const type=document.getElementById('alertType')?.value || '';
+  if(q) alerts=alerts.filter(r=>r.Rack.includes(q)||r.Building.includes(q)||String(r.LogNumber).toUpperCase().includes(q));
+  if(type==='lowacc') alerts=alerts.filter(r=>r.Accuracy<70);
+  if(type==='unac') alerts=alerts.filter(r=>r.Unaccounted>=5);
+  if(type==='moved') alerts=alerts.filter(r=>r.Moved>=15);
+  alerts.sort((a,b)=>(a.Accuracy-b.Accuracy)||b.Unaccounted-a.Unaccounted);
+  document.getElementById('alertTable').innerHTML=alerts.length ? alerts.map(r=>`<tr><td>${r.Date||'—'}</td><td class="primary">${r.Rack}</td><td>${r.Building}</td><td>${r.LogNumber||'—'}</td><td>${fmt(r.Reported)}</td><td>${fmt(r.Counted)}</td><td>${accPill(r.Accuracy)}</td><td>${fmt(r.Unaccounted)}</td><td>${fmt(r.Moved)}</td><td><span class="pill bad">${r.Flag}</span></td></tr>`).join('') : '<tr><td colspan="10" class="empty">No alerts with current filters.</td></tr>';
+}
+function renderAll(){
+  const rows=filteredRows();
+  renderKpis(rows); renderTrendCharts(rows); renderBuildingCharts(rows); renderRanks(rows); renderRackTable(rows); renderBuildingTable(rows); renderAlerts(rows);
+}
+
+function handleFile(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+      let all=[];
+      wb.SheetNames.forEach(name=>{
+        const sheet=wb.Sheets[name];
+        const rows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false});
+        all=all.concat(rows);
+      });
+      const normalized=normalizeRows(all);
+      if(!normalized.length) throw new Error('No valid racks found. Make sure the Rack column contains LE, LN, LW, SE, or SW racks. Item-only rows are ignored.');
+      rawRows=normalized;
+      document.getElementById('uploadLog').innerHTML=`<div class="logItem"><div><strong>${file.name}</strong><br><small>${fmt(all.length)} total rows read · ${fmt(normalized.length)} valid rack rows used · item-only rows ignored</small></div><span class="ok">Loaded</span></div>`;
+      currentBuilding='ALL'; renderChips(); renderAll(); toast('Excel loaded successfully. Only racks were used.');
+      document.querySelector('.tab[onclick*="overview"]').click();
+    }catch(err){toast(err.message,true);document.getElementById('uploadLog').innerHTML=`<div class="logItem"><div><strong>${file.name}</strong><br><small>${err.message}</small></div><span class="err">Error</span></div>`;}
+  };
+  reader.readAsArrayBuffer(file);
+}
+function dragOver(e){e.preventDefault();document.getElementById('dropZone').classList.add('drag')}
+function dragLeave(e){e.preventDefault();document.getElementById('dropZone').classList.remove('drag')}
+function dropFile(e){e.preventDefault();document.getElementById('dropZone').classList.remove('drag');handleFile(e.dataTransfer.files[0])}
+function downloadCSV(){
+  const rows=groupByRack(filteredRows());
+  if(!rows.length){toast('No rack data to export.',true);return;}
+  const cols=['Rack','Building','Records','Reported','Counted','Unaccounted','Moved','Accuracy','LastDate'];
+  const csv=[cols.join(',')].concat(rows.map(r=>cols.map(c=>`"${String(r[c]??'').replace(/"/g,'""')}"`).join(','))).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='CandyCo_Rack_Summary.csv'; a.click(); URL.revokeObjectURL(url);
+}
+
+rawRows = normalizeRows(SAMPLE_DATA);
+renderChips();
+renderAll();
+</script>
+</body>
+</html>
